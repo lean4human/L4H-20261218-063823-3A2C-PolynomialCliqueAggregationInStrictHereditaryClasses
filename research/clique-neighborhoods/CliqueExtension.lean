@@ -89,20 +89,25 @@ noncomputable def commonOutside {V : Type*} [Fintype V] (G : SimpleGraph V)
   classical
   exact Finset.univ.filter (fun v => v ∉ M ∧ ∀ c ∈ C, G.Adj c v)
 
-theorem cover_of_common_neighborhoods {V : Type*} [Fintype V]
+noncomputable def cliquesIn {V : Type*} (G : SimpleGraph V) (M : Finset V) :
+    Finset (Finset V) := by
+  classical
+  exact M.powerset.filter (fun C => G.IsClique (C : Set V))
+
+theorem cover_with_clique_count {V : Type*} [Fintype V]
     (G : SimpleGraph V) {e : ℝ} (he : 0 ≤ e) (M : Finset V) (B : ℕ)
     (localCover : ∀ C : Finset V, C ⊆ M → G.IsClique (C : Set V) →
       ∃ F : Finset (Finset V), F.card ≤ B ∧
         (∀ X ∈ F, X ⊆ commonOutside G M C ∧ Dense G e X) ∧
         (∀ K : Finset V, K ⊆ commonOutside G M C → G.IsClique (K : Set V) →
           ∃ X ∈ F, K ⊆ X)) :
-    ∃ F : Finset (Finset V), F.card ≤ 2 ^ M.card * B ∧
+    ∃ F : Finset (Finset V), F.card ≤ (cliquesIn G M).card * B ∧
       (∀ X ∈ F, Dense G e X) ∧
       (∀ K : Finset V, G.IsClique (K : Set V) → ∃ X ∈ F, K ⊆ X) := by
   classical
-  let cliques := M.powerset.filter (fun (C : Finset V) => G.IsClique (C : Set V))
+  let cliques := cliquesIn G M
   have usable {C : Finset V} (hC : C ∈ cliques) : C ⊆ M ∧ G.IsClique (C : Set V) := by
-    simpa [cliques] using hC
+    simpa [cliques, cliquesIn] using hC
   choose family hCard hDense hCover using localCover
   let extend (C : Finset V) := if hC : C ∈ cliques then
     (family C (usable hC).1 (usable hC).2).image (fun X => X ∪ C) else ∅
@@ -116,9 +121,7 @@ theorem cover_of_common_neighborhoods {V : Type*} [Fintype V]
           (fun X => X ∪ C) by simp [extend, hC]]
         exact Finset.card_image_le.trans (hCard C (usable hC).1 (usable hC).2)
       _ = cliques.card * B := by simp
-      _ ≤ 2 ^ M.card * B := by
-        rw [← Finset.card_powerset]
-        exact Nat.mul_le_mul_right _ (Finset.card_filter_le _ _)
+
   · intro Y hY
     obtain ⟨C, hC, hY⟩ := Finset.mem_biUnion.mp hY
     simp only [extend, dite_eq_left hC, Finset.mem_image] at hY
@@ -151,6 +154,22 @@ theorem cover_of_common_neighborhoods {V : Type*} [Fintype V]
       exact ⟨X, hX, rfl⟩
     · rw [← Finset.sdiff_union_inter K M]
       exact Finset.union_subset_union contains (Finset.Subset.refl _)
+
+theorem cover_of_common_neighborhoods {V : Type*} [Fintype V]
+    (G : SimpleGraph V) {e : ℝ} (he : 0 ≤ e) (M : Finset V) (B : ℕ)
+    (localCover : ∀ C : Finset V, C ⊆ M → G.IsClique (C : Set V) →
+      ∃ F : Finset (Finset V), F.card ≤ B ∧
+        (∀ X ∈ F, X ⊆ commonOutside G M C ∧ Dense G e X) ∧
+        (∀ K : Finset V, K ⊆ commonOutside G M C → G.IsClique (K : Set V) →
+          ∃ X ∈ F, K ⊆ X)) :
+    ∃ F : Finset (Finset V), F.card ≤ 2 ^ M.card * B ∧
+      (∀ X ∈ F, Dense G e X) ∧
+      (∀ K : Finset V, G.IsClique (K : Set V) → ∃ X ∈ F, K ⊆ X) := by
+  classical
+  obtain ⟨F, counted, dense, covers⟩ := cover_with_clique_count G he M B localCover
+  refine ⟨F, counted.trans (Nat.mul_le_mul_right _ ?_), dense, covers⟩
+  rw [← Finset.card_powerset]
+  exact Finset.card_filter_le _ _
 
 #print axioms dense_union_clique
 #print axioms cover_of_common_neighborhoods

@@ -17,3 +17,9 @@ lake env sh -c 'export LEAN_PATH="$1:$LEAN_PATH"
 ~~~
 
 Lean 4.35.0 reports propext, Classical.choice and Quot.sound for both audited theorems. Original contributions are licensed CC BY 4.0.
+
+## Polynomial bound for a deleted set of bounded clique number
+
+The cover construction can use the exact count of cliques in $G[M]$ as its multiplier. If the clique number of $G[M]$ is at most $r$, the count is at most $(r+1)(|M|+1)^r$. Lean proves this by counting subsets of each cardinality from zero through $r$. In particular, if every required common neighborhood has a local cover of at most $A(n+1)^d$ dense containers, the resulting global cover has at most $(r+1)A(n+1)^{r+d}$ containers. The hypothesis allows $M$ to grow with $n$, including when $M$ is independent. [Counting argument by ElonSG](https://github.com/lean4human/L4H-20261218-063823-3A2C-PolynomialCliqueAggregationInStrictHereditaryClasses/issues/2#issuecomment-7853915609)
+
+Compile `BoundedCliqueDeletion.lean` after `CliqueExtension.lean`. Both compile against the frozen target with Lean 4.35.0, the pinned Mathlib revision, trust level zero and warnings treated as errors. The full conjecture remains open because every required common neighborhood still needs a local polynomial bound.
